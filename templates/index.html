@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>灵感便签本</title>
+    <style>
+        body { font-family: system-ui; max-width: 600px; margin: 50px auto; padding: 20px; background: #f9f9f9; }
+        .input-area { display: flex; gap: 10px; margin-bottom: 30px; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; }
+        button { padding: 12px 24px; background: #007aff; color: white; border: none; border-radius: 8px; cursor: pointer; }
+        .note-item { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; display: flex; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .delete-btn { color: #ff3b30; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>✨ 灵感便签本</h1>
+    <div class="input-area">
+        <input type="text" id="noteInput" placeholder="记录此刻的想法..." autofocus>
+        <button onclick="addNote()">保存</button>
+    </div>
+    <div id="notesList"></div>
+
+    <script>
+        // 页面加载完立刻获取历史便签
+        window.onload = fetchNotes;
+
+        function fetchNotes() {
+            fetch('/api/notes')
+                .then(res => res.json())
+                .then(notes => {
+                    const list = document.getElementById('notesList');
+                    list.innerHTML = notes.map(note => `
+                        <div class="note-item" id="note-${note.id}">
+                            <span>${escapeHtml(note.content)}</span>
+                            <span class="delete-btn" onclick="deleteNote(${note.id})">🗑️ 删除</span>
+                        </div>
+                    `).join('');
+                });
+        }
+
+        function addNote() {
+            const input = document.getElementById('noteInput');
+            const content = input.value.trim();
+            if (!content) return;
+
+            fetch('/api/notes', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({content: content})
+            })
+            .then(res => res.json())
+            .then(() => {
+                input.value = ''; // 清空输入框
+                fetchNotes();      // 刷新列表
+            });
+        }
+
+        function deleteNote(id) {
+            fetch(`/api/notes/${id}`, { method: 'DELETE' })
+                .then(() => fetchNotes());
+        }
+
+        // 简单的防XSS转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
